@@ -1,0 +1,7 @@
+---
+- name: Installation of nginx
+  hosts: webservers
+  become: true
+  roles:
+    - common
+    - nginx

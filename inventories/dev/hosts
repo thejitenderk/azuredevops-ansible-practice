@@ -1,0 +1,7 @@
+[webservers]
+20.219.143.9
+
+
+[webservers:vars]
+ansible_ssh_user=azureadmin
+ansible_connection=ssh

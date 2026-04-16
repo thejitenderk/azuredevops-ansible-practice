@@ -1,0 +1,32 @@
+---
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+- name: Install git
+  ansible.builtin.apt:
+    name: git
+    state: present
+- name: Install vim
+  ansible.builtin.apt:
+    name: vim
+    state: present
+- name: Install curl
+  ansible.builtin.apt:
+    name: curl
+    state: present
+- name: Install unzip
+  ansible.builtin.apt:
+    name: unzip
+    state: present
+- name: Install wget
+  ansible.builtin.apt:
+    name: wget
+    state: present
+- name: Install net-tools
+  ansible.builtin.apt:
+    name: net-tools
+    state: present
+- name: Install iputils-ping
+  ansible.builtin.apt:
+    name: iputils-ping
+    state: present

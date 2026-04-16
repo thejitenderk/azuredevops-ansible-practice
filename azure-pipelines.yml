@@ -1,0 +1,87 @@
+name: 'Ansible Nginx Deployment Pipeline'
+
+
+trigger:
+  branches:
+    include:
+      - main
+
+pool: xyz
+
+variables:
+- group: my-variable-group
+
+stages:
+  - stage: NginxDeployment
+    displayName: 'Nginx Deployment'
+    jobs:
+      - job: ValidateAndDryRun
+        displayName: 'Validate and Dry Run'
+        steps:
+          - task: Bash@3
+            displayName: 'Install Requirements'
+            inputs:
+              targetType: 'inline'
+              script: |
+                # Install packages using python3 -m pip with --break-system-packages for Debian/Ubuntu
+                python3 -m pip install --break-system-packages -r requirement.txt
+
+          - task: Bash@3
+            displayName: 'Lint Playbook with ansible-lint'
+            inputs:
+              targetType: 'inline'
+              script: |
+                # Add user local bin to PATH and check playbook for style issues
+                export PATH="$HOME/.local/bin:$PATH"
+                # Generate linting report in JSON format
+                ansible-lint playbook.yaml -f json > lint-report.json || true
+                # Display the report
+                cat lint-report.json
+
+          - task: PublishBuildArtifacts@1
+            inputs:
+              PathtoPublish: '$(System.DefaultWorkingDirectory)/lint-report.json'
+              ArtifactName: 'lint-report'
+              publishLocation: 'Container'
+
+          - task: Bash@3
+            displayName: 'Dry Run - Validate Playbook'
+            env:
+              # Map the Azure DevOps secret variable into the Bash environment
+              ANSIBLE_PASSWORD: $(vm_password)
+            inputs:
+              targetType: 'inline'
+              script: |
+                # Add user local bin to PATH and run in check mode
+                export PATH="$HOME/.local/bin:$PATH"
+                ansible-playbook playbook.yaml \
+                --check \
+                -e "ansible_password=$ANSIBLE_PASSWORD"
+      - job: Approval
+        dependsOn: ValidateAndDryRun
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+        pool: Server
+        steps:
+          - task: ManualValidation@1
+            inputs:
+              notifyUsers: 'thejitenderk@gmail.com'
+
+      - job: DeployAnsiblePlaybook
+        condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+        dependsOn: Approval
+        displayName: 'Deploy - Apply Ansible Playbook'
+        steps:
+          - task: Bash@3
+            displayName: 'Apply Ansible Playbook'
+            env:
+              # Map the Azure DevOps secret variable into the Bash environment
+              ANSIBLE_PASSWORD: $(vm_password)
+            inputs:
+              targetType: 'inline'
+              script: |
+                # Add user local bin to PATH and apply the playbook
+                export PATH="$HOME/.local/bin:$PATH"
+                ansible-playbook playbook.yaml \
+                -e "ansible_password=$ANSIBLE_PASSWORD"
+
+          
